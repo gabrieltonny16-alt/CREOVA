@@ -82,9 +82,6 @@ export default function InboxScreen({ userId, onOpenConversation }: Props) {
       .on("postgres_changes", {
         event: "INSERT", schema: "public", table: "conversation_messages"
       }, () => { void loadInbox(true); })
-      .on("postgres_changes", {
-        event: "UPDATE", schema: "public", table: "conversations"
-      }, () => { void loadInbox(true); })
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
   }, [loadInbox, userId]);
