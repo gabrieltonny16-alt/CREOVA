@@ -41,8 +41,12 @@ export default function ConversationScreen({ conversationId, userId, title, onBa
       .select("id,sender_id,body,created_at,edited_at,deleted_at,attachment_type,attachment_path,attachment_name,attachment_mime_type,attachment_size,attachment_duration_ms")
       .eq("conversation_id", conversationId)
       .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
       .limit(50);
-    if (older && oldest) query = query.lt("created_at", oldest);
+    if (older && oldest) {
+      const oldestId = messagesRef.current[0]?.id;
+      query = query.or(`created_at.lt.${oldest},and(created_at.eq.${oldest},id.lt.${oldestId})`);
+    }
     const { data, error } = await query;
     if (error) {
       setNotice(error.message);
@@ -125,7 +129,7 @@ export default function ConversationScreen({ conversationId, userId, title, onBa
       mediaTypes: ["images", "videos"],
       allowsMultipleSelection: false,
       quality: 0.85,
-      videoMaxDuration: 180
+      videoMaxDuration: 120
     });
     if (result.canceled || !result.assets?.[0]) return;
     const asset = result.assets[0];
@@ -134,8 +138,14 @@ export default function ConversationScreen({ conversationId, userId, title, onBa
       return;
     }
     const mimeType = asset.mimeType ?? (asset.type === "video" ? "video/mp4" : "image/jpeg");
-    if (!mimeType.startsWith("image/") && !mimeType.startsWith("video/")) {
-      setNotice("Only photo and video attachments are supported here.");
+    const supportedMimeTypes = ["image/jpeg", "image/png", "image/webp", "video/mp4", "video/quicktime", "video/webm"];
+    if (!supportedMimeTypes.includes(mimeType)) {
+      setNotice("Use a JPG, PNG, WebP, MP4, MOV or WebM file for chat attachments.");
+      return;
+    }
+    const durationMs = asset.duration && asset.duration > 0 ? Math.round(asset.duration) : null;
+    if (durationMs !== null && durationMs > 120000) {
+      setNotice("Chat videos can be up to 2 minutes long.");
       return;
     }
     setAttachmentSending(true);
@@ -153,7 +163,7 @@ export default function ConversationScreen({ conversationId, userId, title, onBa
         attachment_type: asset.type === "video" ? "video" : "image",
         attachment_path: path, attachment_name: originalName,
         attachment_mime_type: mimeType, attachment_size: asset.fileSize ?? fileBlob.size,
-        attachment_duration_ms: asset.duration ?? null
+        attachment_duration_ms: durationMs
       });
       if (insertError) {
         await supabase.storage.from("creova-chat-media").remove([path]);
