@@ -4,7 +4,7 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase } from "../../lib/supabase";
 
 type Person = { id: string; username: string; display_name: string; avatar_url: string | null };
-type Thread = { id: string; kind: "direct" | "group"; title: string | null; last_message_at: string; members: Person[]; preview: string; pending?: boolean };
+type Thread = { id: string; kind: "direct" | "group"; title: string | null; last_message_at: string; members: Person[]; preview: string; pending?: boolean; unreadCount: number };
 type Props = { userId: string; onOpenConversation: (conversation: { id: string; title: string }) => void };
 
 export default function InboxScreen({ userId, onOpenConversation }: Props) {
@@ -27,7 +27,7 @@ export default function InboxScreen({ userId, onOpenConversation }: Props) {
     try {
       const { data: memberships, error: membershipError } = await supabase
         .from("conversation_members")
-        .select("conversation_id,membership_status")
+        .select("conversation_id,membership_status,last_read_at")
         .eq("user_id", userId)
         .in("membership_status", ["accepted", "pending"]);
       if (membershipError) throw membershipError;
@@ -57,13 +57,26 @@ export default function InboxScreen({ userId, onOpenConversation }: Props) {
       for (const message of messageResult.data ?? []) {
         if (!previewMap.has(message.conversation_id)) previewMap.set(message.conversation_id, message.deleted_at ? "Message deleted" : (message.body ?? "Media attachment"));
       }
+      const unreadResults = await Promise.all(rows
+        .filter((row) => row.membership_status === "accepted")
+        .map(async (row) => {
+          const { count, error } = await supabase.from("conversation_messages")
+            .select("id", { count: "exact", head: true })
+            .eq("conversation_id", row.conversation_id)
+            .neq("sender_id", userId)
+            .gt("created_at", row.last_read_at ?? "1970-01-01T00:00:00.000Z");
+          if (error) throw error;
+          return [row.conversation_id, count ?? 0] as const;
+        }));
+      const unreadMap = new Map(unreadResults);
       const pendingIds = new Set(rows.filter((row) => row.membership_status === "pending").map((row) => row.conversation_id));
       setThreads((conversationResult.data ?? []).map((conversation) => ({
         ...conversation,
         kind: conversation.kind as "direct" | "group",
         members: memberMap.get(conversation.id) ?? [],
         preview: previewMap.get(conversation.id) ?? "Start the conversation",
-        pending: pendingIds.has(conversation.id)
+        pending: pendingIds.has(conversation.id),
+        unreadCount: unreadMap.get(conversation.id) ?? 0
       })));
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Inbox couldn't be loaded.");
@@ -192,7 +205,7 @@ export default function InboxScreen({ userId, onOpenConversation }: Props) {
                 <View style={styles.threadTop}><Text style={styles.personName}>{threadTitle(item)}</Text><Text style={styles.time}>{new Date(item.last_message_at).toLocaleDateString()}</Text></View>
                 <Text numberOfLines={1} style={styles.preview}>{item.pending ? "Invitation · tap to accept" : item.preview}</Text>
               </View>
-              {item.pending ? <Text style={styles.invite}>JOIN</Text> : <Text style={styles.chevron}>›</Text>}
+              {item.pending ? <Text style={styles.invite}>JOIN</Text> : item.unreadCount > 0 ? <View style={styles.unreadBadge}><Text style={styles.unreadText}>{item.unreadCount > 99 ? "99+" : item.unreadCount}</Text></View> : <Text style={styles.chevron}>›</Text>}
             </Pressable>
           )}
         />
@@ -213,6 +226,7 @@ const styles = StyleSheet.create({
  avatarLetter:{color:"#D7E7FF",fontSize:16,fontWeight:"900"},threadTop:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8},
  personName:{color:"#F4F7FF",fontSize:12,fontWeight:"800"},time:{color:"#71809A",fontSize:9},preview:{color:"#8B9AB4",fontSize:10,marginTop:5},
  invite:{color:"#8CB8FF",fontSize:9,fontWeight:"900"},chevron:{color:"#71809A",fontSize:22},
+ unreadBadge:{minWidth:20,height:20,borderRadius:10,backgroundColor:"#3269B2",alignItems:"center",justifyContent:"center",paddingHorizontal:5},unreadText:{color:"#FFFFFF",fontSize:9,fontWeight:"900"},
  composePanel:{flex:1,paddingHorizontal:14,gap:8},section:{color:"#8CA6CC",fontSize:10,fontWeight:"900",letterSpacing:1.4},
  searchRow:{flexDirection:"row",gap:7},searchInput:{flex:1,minHeight:40,borderWidth:1,borderColor:"#26344D",borderRadius:10,paddingHorizontal:11,color:"#F4F7FF",backgroundColor:"#0D1322",fontSize:11},
  searchButton:{borderRadius:10,backgroundColor:"#244F91",paddingHorizontal:12,alignItems:"center",justifyContent:"center"},peopleList:{flex:1},
