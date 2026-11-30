@@ -25,12 +25,18 @@ export default function ConversationScreen({ conversationId, userId, title, onBa
   messagesRef.current = messages;
   hasMoreRef.current = hasMore;
   loadingOlderRef.current = loadingOlder;
+  const messagesRef = useRef<Message[]>([]);
+  const hasMoreRef = useRef(false);
+  const loadingOlderRef = useRef(false);
+  messagesRef.current = messages;
+  hasMoreRef.current = hasMore;
+  loadingOlderRef.current = loadingOlder;
 
-  const loadMessages = useCallback(async (older = false) => {
-    if (older && (!hasMore || loadingOlder || !messages.length)) return;
-    if (older) setLoadingOlder(true);
-    else setLoading(true);
-    const oldest = messages[0]?.created_at;
+  const loadMessages = useCallback(async (older = false, silent = false) => {
+    if (older && (!hasMoreRef.current || loadingOlderRef.current || !messagesRef.current.length)) return;
+    if (older) { loadingOlderRef.current = true; setLoadingOlder(true); }
+    else if (!silent) setLoading(true);
+    const oldest = messagesRef.current[0]?.created_at;
     let query = supabase.from("conversation_messages")
       .select("id,sender_id,body,created_at,edited_at,deleted_at,attachment_type,attachment_path,attachment_name,attachment_mime_type,attachment_size,attachment_duration_ms")
       .eq("conversation_id", conversationId)
@@ -40,7 +46,8 @@ export default function ConversationScreen({ conversationId, userId, title, onBa
     const { data, error } = await query;
     if (error) {
       setNotice(error.message);
-      setLoading(false);
+      if (!silent || older) setLoading(false);
+      loadingOlderRef.current = false;
       setLoadingOlder(false);
       return;
     }
@@ -67,10 +74,11 @@ export default function ConversationScreen({ conversationId, userId, title, onBa
       return [...new Map(combined.map((message) => [message.id, message])).values()]
         .sort((a, b) => a.created_at.localeCompare(b.created_at));
     });
-    setLoading(false);
+    if (!silent || older) setLoading(false);
+    loadingOlderRef.current = false;
     setLoadingOlder(false);
-    if (!older) setTimeout(() => listRef.current?.scrollToEnd({ animated: false }), 80);
-  }, [conversationId, hasMore, loadingOlder, messages]);
+    if (!older && !silent) setTimeout(() => listRef.current?.scrollToEnd({ animated: false }), 80);
+  }, [conversationId]);
 
   useEffect(() => {
     let channel: RealtimeChannel | null = null;
@@ -85,7 +93,7 @@ export default function ConversationScreen({ conversationId, userId, title, onBa
         event: "*", schema: "public", table: "conversation_messages",
         filter: `conversation_id=eq.${conversationId}`
       }, () => {
-        void loadMessages();
+        void loadMessages(false, true);
         markRead();
       })
       .subscribe((status) => {
