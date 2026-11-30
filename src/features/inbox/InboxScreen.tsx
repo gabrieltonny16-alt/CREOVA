@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase } from "../../lib/supabase";
 
 type Person = { id: string; username: string; display_name: string; avatar_url: string | null };
@@ -72,7 +73,21 @@ export default function InboxScreen({ userId, onOpenConversation }: Props) {
     }
   }, [userId]);
 
-  useEffect(() => { void loadInbox(); }, [loadInbox]);
+  useEffect(() => {
+    void loadInbox();
+    const channel: RealtimeChannel = supabase.channel("inbox-live:" + userId)
+      .on("postgres_changes", {
+        event: "*", schema: "public", table: "conversation_members", filter: "user_id=eq." + userId
+      }, () => { void loadInbox(true); })
+      .on("postgres_changes", {
+        event: "INSERT", schema: "public", table: "conversation_messages"
+      }, () => { void loadInbox(true); })
+      .on("postgres_changes", {
+        event: "UPDATE", schema: "public", table: "conversations"
+      }, () => { void loadInbox(true); })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [loadInbox, userId]);
 
   const searchPeople = async () => {
     const term = search.trim().replace(/[,%()]/g, " ");
