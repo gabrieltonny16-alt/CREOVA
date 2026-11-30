@@ -24,7 +24,8 @@ export default function App(){
  const [passwordRecovery,setPasswordRecovery]=useState(false);
  const [authNotice,setAuthNotice]=useState("");
  const [activeConversation,setActiveConversation]=useState<{id:string;title:string}|null>(null);
- const [showStories,setShowStories]=useState(false);\n const [showReels,setShowReels]=useState(false);
+ const [showStories,setShowStories]=useState(false);
+ const [showReels,setShowReels]=useState(false);
 
  useEffect(()=>{
   let mounted=true;
@@ -99,7 +100,8 @@ export default function App(){
       onJoin={()=>setAuthScreen("register")}
       onOpenComposer={()=>setActiveTab("Create")}
       onPostCreated={()=>setActiveTab("Home")}
-      onOpenStories={()=>{if(session)setShowStories(true);else setAuthScreen("signin");}}\n      onOpenReels={()=>{if(session)setShowReels(true);else setAuthScreen("signin");}}
+      onOpenStories={()=>{if(session)setShowStories(true);else setAuthScreen("signin");}}
+      onOpenReels={()=>{if(session)setShowReels(true);else setAuthScreen("signin");}}
      />:
      <View style={s.placeholderPanel}>
       <Text style={s.eyebrow}>CREOVA FOUNDATION</Text>
