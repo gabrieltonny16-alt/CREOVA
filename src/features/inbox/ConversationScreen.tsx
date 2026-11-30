@@ -25,12 +25,6 @@ export default function ConversationScreen({ conversationId, userId, title, onBa
   messagesRef.current = messages;
   hasMoreRef.current = hasMore;
   loadingOlderRef.current = loadingOlder;
-  const messagesRef = useRef<Message[]>([]);
-  const hasMoreRef = useRef(false);
-  const loadingOlderRef = useRef(false);
-  messagesRef.current = messages;
-  hasMoreRef.current = hasMore;
-  loadingOlderRef.current = loadingOlder;
 
   const loadMessages = useCallback(async (older = false, silent = false) => {
     if (older && (!hasMoreRef.current || loadingOlderRef.current || !messagesRef.current.length)) return;
