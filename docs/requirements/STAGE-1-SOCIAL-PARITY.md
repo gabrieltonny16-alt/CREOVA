@@ -15,6 +15,7 @@ Build the complete connected feature foundation before moving to Stage 2. Work m
 - PROF-01 Editable profile: name, unique handle, bio, avatar, links, pronouns optional, location optional, creator category optional.
 - PROF-02 Public/private accounts, follow requests, block, mute, restrict, remove follower and profile visibility controls.
 - PROF-03 Profile grids and tabs for posts, short videos, tagged content and saved/private content with correct permissions.
+- PROF-04 Founder and creator identity labels must be distinct from authenticity verification; founder status never grants an automatic authenticity badge.
 
 ### Publishing and media
 - PUB-01 Text, single photo, multi-photo carousel, video and mixed-media posts.
@@ -50,6 +51,10 @@ Build the complete connected feature foundation before moving to Stage 2. Work m
 - PRIV-01 Granular audience, activity, messaging, tagging, mention, discoverability and data controls.
 - PRIV-02 Data export, account deactivation/deletion and retention handling.
 - TRUST-01 Age-appropriate safeguards, consent and jurisdiction-aware compliance before public launch.
+- TRUST-02 Authenticity verification with published eligibility criteria, consistent global standards, identity/data minimization, application status tracking, reasoned decisions and an appeal route.
+- TRUST-03 Verification must not depend on paid status, follower count, celebrity status, personal connections, nationality, race, language, geography or creator background. Apply equivalent evidence standards across regions and provide accessible alternatives where documents or services differ.
+- TRUST-04 Verification badges communicate a clearly defined fact (such as identity or official representation), not popularity, endorsement or guaranteed safety. Publish badge meaning and revocation/renewal rules.
+- TRUST-05 Founder recognition is a separate, clearly labelled role designation. It does not bypass authenticity checks or create privileged access to verification outcomes.
 
 ### Platform quality
 - QLTY-01 Accessible controls, screen-reader labels, contrast, dynamic text, captions and reduced-motion support.
@@ -66,7 +71,7 @@ Build the complete connected feature foundation before moving to Stage 2. Work m
 5. Stories and short video: media pipeline, player, editing/publishing and ranking.
 6. Messaging and realtime: conversations, delivery, presence, notifications and push.
 7. Creator/business: analytics, publishing tools and gated monetization.
-8. Trust and safety: reporting, moderation, privacy, abuse controls and audit.
+8. Trust and safety: reporting, moderation, privacy, abuse controls, verification and audit.
 9. Quality: accessibility, performance, security review and automated acceptance coverage.
 
 ## Dependency order
@@ -75,7 +80,7 @@ Build the complete connected feature foundation before moving to Stage 2. Work m
 - Establish media storage and processing before photo/video/stories/reels publishing.
 - Establish follows and permissions before Following feed, private profiles and message requests.
 - Establish realtime and notification contracts before messaging/live notifications.
-- Establish moderation and privacy controls alongside each publishing and messaging surface, not after public launch.
+- Moderation, privacy, anti-discrimination and appeal controls are designed alongside each publishing, discovery and verification surface, not after public launch.
 - Monetization and live provider integrations remain gated; no paid provider, production messaging, payments or external service activation without explicit user approval.
 
 ## Acceptance and honest status
@@ -90,13 +95,15 @@ A requirement is VERIFIED only when:
 
 A feature is NOT VERIFIED if it is a placeholder, static screen, mocked interaction, untested provider integration or merely typechecks.
 
-## Current verified repository baseline (as of 2026-11-27)
+## Current repository implementation snapshot (as of 2026-11-30)
 
-- Expo/React Native application shell and five-tab navigation exist.
-- Supabase Auth client integration and account screens exist; end-to-end device flows remain unverified.
-- A first text-post feed implementation is committed; its full runtime/security acceptance remains unverified.
-- Explore and Inbox are currently placeholder panels; Profile is a basic session/account panel.
-- Photo/video media, stories, short-form video editing/player, live, messaging, creator analytics and moderation workflows are not yet implemented in the app.
+- Expo/React Native application shell, five-tab navigation, Supabase Auth foundation and basic profile editing exist; end-to-end device auth remains unverified.
+- Text/photo/video publishing and a feed are implemented in the app; runtime, device and full authorization acceptance remain unverified.
+- Explore creator search/follow actions and profile editing are implemented; device and multi-account acceptance remain unverified.
+- Stories publishing/viewing, reactions/replies and deletion are implemented; no device or multi-account acceptance has been recorded.
+- A vertical Reels viewer with playback and like/comment/save actions is implemented; no device or multi-account acceptance has been recorded.
+- The inbox/conversation UI is present in the app, but complete messaging parity and realtime/device acceptance remain outstanding.
+- Story Highlights, full creator tools/analytics, live workflows, full moderation/reporting, verification applications and appeals are not yet implemented in the app.
 - Existing database tables must be inspected and mapped before adding migrations; do not assume a table's existence means the client workflow or RLS is correct.
 
 ## Stage 1 exit gate
