@@ -123,6 +123,32 @@ export default function StoryHighlights({ userId }: Props) {
     finally { setBusy(null); }
   };
 
+  const deleteHighlight = async (highlight: Highlight) => {
+    if (busy) return;
+    setBusy("delete:" + highlight.id);
+    setNotice("");
+    try {
+      const entries = items.filter((item) => item.highlight_id === highlight.id);
+      const paths = entries.map((item) => item.media_path);
+      if (paths.length) {
+        const { error: storageError } = await supabase.storage.from(HIGHLIGHT_BUCKET).remove(paths);
+        if (storageError) throw storageError;
+      }
+      const { error: itemsError } = await supabase.from("story_highlight_items")
+        .delete().eq("highlight_id", highlight.id).eq("user_id", userId);
+      if (itemsError) throw itemsError;
+      const { error: highlightError } = await supabase.from("story_highlights")
+        .delete().eq("id", highlight.id).eq("user_id", userId);
+      if (highlightError) throw highlightError;
+      await load();
+      setNotice("Highlight deleted.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "The highlight couldn't be deleted.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
   return (
     <View style={styles.section}>
       <View style={styles.heading}><Text style={styles.headingText}>STORY HIGHLIGHTS</Text><Pressable onPress={() => void load()}><Text style={styles.refresh}>REFRESH</Text></Pressable></View>
@@ -130,7 +156,12 @@ export default function StoryHighlights({ userId }: Props) {
       {highlights.map((highlight) => {
         const entries = items.filter((item) => item.highlight_id === highlight.id);
         return <View key={highlight.id} style={styles.highlightCard}>
-          <Text style={styles.highlightTitle}>{highlight.title}</Text>
+          <View style={styles.highlightHeading}>
+            <Text style={styles.highlightTitle}>{highlight.title}</Text>
+            <Pressable disabled={!!busy} onPress={() => void deleteHighlight(highlight)} style={styles.deleteButton}>
+              <Text style={styles.deleteText}>{busy === "delete:" + highlight.id ? "DELETING…" : "DELETE"}</Text>
+            </Pressable>
+          </View>
           <View style={styles.itemRow}>
             {entries.map((item) => <View key={item.id} style={styles.item}>
               {item.media_type === "image" ? <Image source={{ uri: item.signedUrl }} style={styles.thumb} /> : <View style={styles.videoThumb}><Text style={styles.videoText}>VIDEO</Text></View>}
@@ -166,7 +197,10 @@ const styles = StyleSheet.create({
   refresh: { color: "#B6D6FF", fontSize: 9, fontWeight: "900" },
   hint: { color: "#8291AA", fontSize: 10, lineHeight: 15 },
   highlightCard: { paddingVertical: 8, borderTopWidth: 1, borderTopColor: "#1A2235", gap: 7 },
-  highlightTitle: { color: "#F4F7FF", fontSize: 12, fontWeight: "800" },
+  highlightHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  highlightTitle: { color: "#F4F7FF", fontSize: 12, fontWeight: "800", flex: 1 },
+  deleteButton: { paddingHorizontal: 9, paddingVertical: 6, borderWidth: 1, borderColor: "#553744", borderRadius: 8 },
+  deleteText: { color: "#E5A9B7", fontSize: 8, fontWeight: "900" },
   itemRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   item: { width: 66, gap: 3 },
   thumb: { width: 62, height: 62, borderRadius: 10, backgroundColor: "#17243A" },
