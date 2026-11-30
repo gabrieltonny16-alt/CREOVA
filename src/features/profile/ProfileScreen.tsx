@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { supabase } from "../../lib/supabase";
+import StoryHighlights from "../stories/StoryHighlights";
 
 type Profile = { username: string; display_name: string; bio: string; is_private: boolean };
 type FollowRequest = { follower_id: string; username: string; display_name: string; created_at: string };
@@ -114,6 +115,7 @@ export default function ProfileScreen({ userId, email, onSignOut }: Props) {
         <View style={styles.stat}><Text style={styles.statNumber}>{followers}</Text><Text style={styles.statLabel}>FOLLOWERS</Text></View>
         <View style={styles.stat}><Text style={styles.statNumber}>{following}</Text><Text style={styles.statLabel}>FOLLOWING</Text></View>
       </View>
+      <StoryHighlights userId={userId} />
       {requests.length > 0 ? (
         <View style={styles.requestsSection}>
           <Text style={styles.section}>FOLLOW REQUESTS · {requests.length}</Text>
