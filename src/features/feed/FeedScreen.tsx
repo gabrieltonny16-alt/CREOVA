@@ -73,6 +73,7 @@ type Props = {
   onJoin: () => void;
   onOpenComposer: () => void;
   onPostCreated: () => void;
+  onOpenStories: () => void;
 };
 
 const PAGE_SIZE = 30;
@@ -86,7 +87,7 @@ function timeAgo(value: string): string {
   return new Date(value).toLocaleDateString();
 }
 
-export default function FeedScreen({ userId, mode, onSignIn, onJoin, onOpenComposer, onPostCreated }: Props) {
+export default function FeedScreen({ userId, mode, onSignIn, onJoin, onOpenComposer, onPostCreated, onOpenStories }: Props) {
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [likedPostIds, setLikedPostIds] = useState<Set<string>>(new Set());
   const [expandedPostId, setExpandedPostId] = useState<string | null>(null);
@@ -442,9 +443,10 @@ export default function FeedScreen({ userId, mode, onSignIn, onJoin, onOpenCompo
           <Text style={styles.eyebrow}>YOUR COMMUNITY</Text>
           <Text style={styles.title}>Home</Text>
         </View>
-        <Pressable accessibilityRole="button" onPress={() => void loadFeed(true)} style={styles.refreshButton}>
-          <Text style={styles.refreshText}>REFRESH</Text>
-        </Pressable>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
+          <Pressable accessibilityRole="button" onPress={onOpenStories} style={styles.refreshButton}><Text style={styles.refreshText}>STORIES</Text></Pressable>
+          <Pressable accessibilityRole="button" onPress={() => void loadFeed(true)} style={styles.refreshButton}><Text style={styles.refreshText}>REFRESH</Text></Pressable>
+        </View>
       </View>
 
       <View style={styles.feedFilters}>

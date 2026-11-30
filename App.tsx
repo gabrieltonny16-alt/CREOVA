@@ -9,6 +9,7 @@ import ExploreScreen from "./src/features/explore/ExploreScreen";
 import ProfileScreen from "./src/features/profile/ProfileScreen";
 import InboxScreen from "./src/features/inbox/InboxScreen";
 import ConversationScreen from "./src/features/inbox/ConversationScreen";
+import StoriesScreen from "./src/features/stories/StoriesScreen";
 import {supabase} from "./src/lib/supabase";
 
 type Tab="Home"|"Explore"|"Create"|"Inbox"|"Profile";
@@ -22,6 +23,7 @@ export default function App(){
  const [passwordRecovery,setPasswordRecovery]=useState(false);
  const [authNotice,setAuthNotice]=useState("");
  const [activeConversation,setActiveConversation]=useState<{id:string;title:string}|null>(null);
+ const [showStories,setShowStories]=useState(false);
 
  useEffect(()=>{
   let mounted=true;
@@ -69,7 +71,9 @@ export default function App(){
        <Pressable onPress={()=>setAuthScreen("register")} accessibilityRole="button" style={s.joinButton}><Text style={s.joinButtonText}>JOIN</Text></Pressable></>}
     </View>
    </View>
-   {activeTab==="Profile"?
+   {showStories?
+     <StoriesScreen userId={session?.user.id??null} onClose={()=>setShowStories(false)} onSignIn={()=>{setShowStories(false);setAuthScreen("signin");}}/>:
+   activeTab==="Profile"?
      session?<ProfileScreen userId={session.user.id} email={session.user.email??undefined} onSignOut={signOut}/>:
       <View style={s.placeholderPanel}>
        <Text style={s.eyebrow}>YOUR CREOVA ACCOUNT</Text>
@@ -92,6 +96,7 @@ export default function App(){
       onJoin={()=>setAuthScreen("register")}
       onOpenComposer={()=>setActiveTab("Create")}
       onPostCreated={()=>setActiveTab("Home")}
+      onOpenStories={()=>{if(session)setShowStories(true);else setAuthScreen("signin");}}
      />:
      <View style={s.placeholderPanel}>
       <Text style={s.eyebrow}>CREOVA FOUNDATION</Text>
@@ -99,13 +104,13 @@ export default function App(){
       <Text style={s.placeholderText}>Your conversations and messages are next in the integrated Stage 1 build.</Text>
       <Text style={s.placeholderMeta}>BUILDING · Stage 1 feature parity</Text>
      </View>}
-   <View style={s.tabBar}>{TABS.map(tab=>{
+   {!showStories?<View style={s.tabBar}>{TABS.map(tab=>{
     const selected=activeTab===tab;
     return <Pressable key={tab} accessibilityRole="tab" accessibilityState={{selected}} onPress={()=>setActiveTab(tab)} style={s.tab}>
      <Text style={[s.tabGlyph,selected&&s.selectedText]}>{tab==="Home"?"⌂":tab==="Explore"?"⌕":tab==="Create"?"+":tab==="Inbox"?"▤":"◉"}</Text>
      <Text style={[s.tabLabel,selected&&s.selectedText]}>{tab}</Text>
     </Pressable>;
-   })}</View>
+   })}</View>:null}
   </View>
  </SafeAreaView>;
 }
