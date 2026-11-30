@@ -36,12 +36,28 @@ export default function ConversationScreen({ conversationId, userId, title, onBa
 
   useEffect(() => {
     let channel: RealtimeChannel | null = null;
-    void loadMessages().then(() => {
-      channel = supabase.channel(`conversation:${conversationId}`)
-        .on("postgres_changes", { event: "*", schema: "public", table: "conversation_messages", filter: `conversation_id=eq.${conversationId}` }, () => { void loadMessages(); })
-        .subscribe();
-    });
-    void supabase.from("conversation_members").update({ last_read_at: new Date().toISOString() }).eq("conversation_id", conversationId).eq("user_id", userId);
+    const markRead = () => {
+      void supabase.from("conversation_members")
+        .update({ last_read_at: new Date().toISOString() })
+        .eq("conversation_id", conversationId)
+        .eq("user_id", userId);
+    };
+    channel = supabase.channel(`conversation:${conversationId}`)
+      .on("postgres_changes", {
+        event: "*", schema: "public", table: "conversation_messages",
+        filter: `conversation_id=eq.${conversationId}`
+      }, () => {
+        void loadMessages();
+        markRead();
+      })
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") {
+          void loadMessages();
+          markRead();
+        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+          setNotice("Live updates are temporarily unavailable. You can still refresh this conversation.");
+        }
+      });
     return () => { if (channel) void supabase.removeChannel(channel); };
   }, [conversationId, userId, loadMessages]);
 
