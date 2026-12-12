@@ -58,6 +58,7 @@ const COLORS = {
 
 const TABS: { key: Tab; symbol: string; label: string }[] = [
   { key: 'Home', symbol: '⌂', label: 'Home' },
+  { key: 'Discover', symbol: '⌕', label: 'Discover' },
   { key: 'Create', symbol: '+', label: 'Create' },
   { key: 'Inbox', symbol: '✉', label: 'Inbox' },
   { key: 'Profile', symbol: '◉', label: 'Profile' },
